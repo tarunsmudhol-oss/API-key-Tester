@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>OpenRouter Free Key Bench</title>
+<style>
+  :root{
+    --bg:#0d131e; --panel:#151d2b; --panel-2:#1b2536; --line:#26324a;
+    --text:#e7edf6; --muted:#8896ac; --muted-2:#5f6d84;
+    --signal:#43e0c5; --signal-dim:rgba(67,224,197,.13);
+    --ok:#4fd98a; --warn:#f5b13e; --err:#ff6a6a; --focus:#7aa2ff;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans)}
+  body{line-height:1.5;-webkit-font-smoothing:antialiased;padding:28px 18px 64px}
+  .wrap{max-width:760px;margin:0 auto}
+  a{color:var(--signal)}
+
+  .topline{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted-2);flex:0 0 auto;transition:background .2s,box-shadow .2s}
+  .dot[data-s="ok"]{background:var(--ok);box-shadow:0 0 0 4px rgba(79,217,138,.15)}
+  .dot[data-s="warn"]{background:var(--warn);box-shadow:0 0 0 4px rgba(245,177,62,.15)}
+  .dot[data-s="err"]{background:var(--err);box-shadow:0 0 0 4px rgba(255,106,106,.15)}
+  .dot[data-s="busy"]{background:var(--signal);box-shadow:0 0 0 4px var(--signal-dim);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .brand{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  h1{font-size:26px;line-height:1.15;margin:2px 0 4px;font-weight:650;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:14.5px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+  .card.hidden{display:none}
+  .card h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:600;font-family:var(--mono)}
+
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+  .keyrow{display:flex;gap:8px}
+  input[type=text],input[type=password],select,textarea{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:11px 12px;font-family:var(--mono);font-size:13.5px;outline:none;transition:border-color .15s,box-shadow .15s
+  }
+  select{font-family:var(--sans);font-size:14px}
+  textarea{font-family:var(--sans);font-size:14.5px;min-height:88px;resize:vertical;line-height:1.5}
+  input:focus,select:focus,textarea:focus{border-color:var(--focus);box-shadow:0 0 0 3px rgba(122,162,255,.18)}
+
+  button{font-family:var(--sans);font-size:14px;font-weight:600;border:0;border-radius:8px;padding:11px 16px;cursor:pointer;transition:transform .05s,filter .15s,background .15s}
+  button:active{transform:translateY(1px)}
+  button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .primary{background:var(--signal);color:#04231f}
+  .primary:hover{filter:brightness(1.06)}
+  .primary:disabled{background:var(--panel-2);color:var(--muted-2);cursor:not-allowed;filter:none}
+  .ghost{background:var(--panel-2);color:var(--text);border:1px solid var(--line)}
+  .ghost:hover{border-color:var(--muted-2)}
+  .ghost.sm{padding:7px 11px;font-size:12.5px}
+
+  .hint{font-size:12.5px;color:var(--muted-2);margin-top:10px}
+  .hint a{color:var(--muted)}
+  .status{font-family:var(--mono);font-size:13px;margin-top:12px;min-height:18px}
+  .status.ok{color:var(--ok)} .status.warn{color:var(--warn)} .status.err{color:var(--err)} .status.busy{color:var(--signal)}
+
+  .readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .cell{background:var(--panel-2);padding:12px 13px}
+  .cell .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2);margin-bottom:4px}
+  .cell .v{font-family:var(--mono);font-size:15px;color:var(--text);word-break:break-word}
+  .badge{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid currentColor;line-height:1.5}
+  .badge.free{color:var(--signal)} .badge.paid{color:var(--warn)}
+
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  .row2{display:flex;gap:8px;align-items:flex-end}
+  .row2 .grow{flex:1}
+
+  .resp{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:14px;white-space:pre-wrap;word-break:break-word;font-size:14.5px;min-height:44px}
+  .caret{display:inline-block;width:7px;height:1.05em;background:var(--signal);margin-left:1px;vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+  .chip{font-family:var(--mono);font-size:12px;color:var(--muted);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:4px 9px}
+  .chip b{color:var(--text);font-weight:600}
+
+  .curl{margin-top:14px}
+  .curl summary{cursor:pointer;color:var(--muted);font-size:13px;font-family:var(--mono)}
+  .curl pre{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12.5px;color:var(--muted);margin:10px 0 0}
+  .curl .cp{margin-top:8px}
+
+  .foot{color:var(--muted-2);font-size:12.5px;text-align:center;margin-top:26px;line-height:1.6}
+  .lock{color:var(--signal)}
+
+  @media (max-width:520px){ h1{font-size:22px} .keyrow{flex-direction:column} }
+  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topline"><span class="dot" id="dot"></span><span class="brand">openrouter · free-tier bench</span></div>
+  <h1>OpenRouter Free Key Bench</h1>
+  <p class="sub">Paste a key, confirm it works, and stream a prompt through any free model. Requests go through your own backend proxy — no CORS wall, and the key is forwarded, never stored.</p>
+
+  <!-- Connect -->
+  <section class="card" id="connectCard">
+    <h2>1 · Connect</h2>
+
+    <div class="field">
+      <label for="backend">Backend URL</label>
+      <input id="backend" type="text" value="http://localhost:5000/api" spellcheck="false" autocomplete="off" />
+    </div>
+
+    <label for="key">OpenRouter API key</label>
+    <div class="keyrow">
+      <input id="key" type="password" placeholder="sk-or-v1-..." autocomplete="off" spellcheck="false" />
+      <button class="ghost" id="toggleKey" type="button" title="Show / hide" style="flex:0 0 auto">Show</button>
+      <button class="primary" id="connectBtn" type="button" style="flex:0 0 auto">Connect</button>
+    </div>
+    <div class="hint">Get one free at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. Leave the key blank to use the server's own key, if the backend has one set.</div>
+    <div class="status" id="connectStatus"></div>
+  </section>
+
+  <!-- Readout -->
+  <section class="card hidden" id="readoutCard">
+    <h2>Key readout</h2>
+    <div class="readout" id="readout"></div>
+  </section>
+
+  <!-- Test -->
+  <section class="card hidden" id="testCard">
+    <h2>2 · Test a free model</h2>
+
+    <div class="field">
+      <div class="row2">
+        <div class="grow">
+          <label for="model">Model <span id="modelCount" style="color:var(--muted-2)"></span></label>
+          <select id="model"></select>
+        </div>
+        <button class="ghost sm" id="reloadModels" type="button" title="Reload model list">Reload</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="prompt">Prompt <span style="color:var(--muted-2)">· ⌘/Ctrl + Enter to send</span></label>
+      <textarea id="prompt">Reply with one short sentence confirming you're working.</textarea>
+    </div>
+
+    <button class="primary" id="sendBtn" type="button">Stream test request</button>
+    <div class="status" id="testStatus"></div>
+
+    <div id="respWrap" style="display:none;margin-top:16px">
+      <div class="resp" id="resp"></div>
+      <div class="meta" id="meta"></div>
+      <details class="curl">
+        <summary>Equivalent direct-to-OpenRouter curl</summary>
+        <pre id="curl"></pre>
+        <button class="ghost sm cp" id="copyCurl" type="button">Copy</button>
+      </details>
+    </div>
+  </section>
+
+  <p class="foot"><span class="lock">●</span> Your key is sent to your backend, forwarded to OpenRouter, and never stored or logged. This page keeps it in memory only — refresh clears it.</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { apiKey:"" };
+
+const dot = $("dot");
+function signal(s){ if(s) dot.setAttribute("data-s", s); else dot.removeAttribute("data-s"); }
+function setStatus(el, msg, cls){ el.className = "status" + (cls ? " "+cls : ""); el.textContent = msg || ""; }
+function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function api(){ return $("backend").value.trim().replace(/\/+$/,""); }
+function authHeaders(){ return state.apiKey ? { "Authorization": "Bearer " + state.apiKey } : {}; }
+
+$("toggleKey").onclick = () => {
+  const k = $("key");
+  const show = k.type === "password";
+  k.type = show ? "text" : "password";
+  $("toggleKey").textContent = show ? "Hide" : "Show";
+};
+
+async function callJSON(path, opts={}, timeoutMs=30000){
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  try{
+    const res = await fetch(api()+path, { ...opts, signal: ctrl.signal });
+    let body = null; try{ body = await res.json(); }catch(_){}
+    return { ok: res.ok, status: res.status, body };
+  }catch(e){
+    if(e.name === "AbortError") return { ok:false, status:0, body:{ error:{ message:"Request timed out." } } };
+    return { ok:false, status:0, body:{ error:{ message:"Can't reach the backend at "+api()+" — is it running?" } } };
+  }finally{ clearTimeout(t); }
+}
+
+function errText(r){
+  const m = r.body && r.body.error && r.body.error.message;
+  const s = r.status;
+  if(s === 401) return "401 — key is invalid, revoked, or mistyped.";
+  if(s === 402) return "402 — out of credits. Free models still work; this route needs credit.";
+  if(s === 429) return "429 — rate-limited (free routes cap ~20/min and saturate). Wait or pick another free model.";
+  if(s === 403) return "403 — model not enabled on your account, or blocked by moderation.";
+  return (s ? s+" — " : "") + (m || "Request failed.");
+}
+
+async function connect(){
+  const key = $("key").value.trim();
+  state.apiKey = key; // may be empty -> backend uses its own key if set
+  $("connectBtn").disabled = true;
+  signal("busy"); setStatus($("connectStatus"), "Checking key…", "busy");
+
+  const r = await callJSON("/key", { headers: authHeaders() }, 20000);
+  if(!r.ok){
+    $("connectBtn").disabled = false;
+    signal("err"); setStatus($("connectStatus"), errText(r), "err");
+    $("readoutCard").classList.add("hidden");
+    return;
+  }
+  renderReadout((r.body && r.body.data) || {});
+  setStatus($("connectStatus"), "Key is valid.", "ok");
+  $("connectBtn").disabled = false;
+  $("connectBtn").textContent = "Reconnect";
+  await loadModels();
+  $("testCard").classList.remove("hidden");
+}
+
+function fmtCredits(v){ return (v===null||v===undefined) ? "unlimited" : ("$" + Number(v).toFixed(4).replace(/\.?0+$/,"")); }
+
+function renderReadout(d){
+  const free = d.is_free_tier;
+  const rl = d.rate_limit || {};
+  const cells = [
+    ["Label", esc(d.label || "—")],
+    ["Tier", `<span class="badge ${free?'free':'paid'}">${free?'free':'paid'}</span>`],
+    ["Used", fmtCredits(d.usage)],
+    ["Limit", fmtCredits(d.limit)],
+    ["Remaining", d.limit_remaining==null ? "unlimited" : fmtCredits(d.limit_remaining)],
+    ["Rate limit", rl.requests ? `${rl.requests}/${rl.interval||"?"}` : "per-model"],
+  ];
+  $("readout").innerHTML = cells.map(([k,v]) => `<div class="cell"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+  $("readoutCard").classList.remove("hidden");
+  signal("ok");
+}
+
+async function loadModels(){
+  setStatus($("connectStatus"), "Loading free models…", "busy");
+  const r = await callJSON("/models", { headers: authHeaders() }, 20000);
+  const sel = $("model");
+  sel.innerHTML = "";
+  const auto = document.createElement("option");
+  auto.value = "openrouter/free";
+  auto.textContent = "openrouter/free  ·  auto-router (random free model)";
+  sel.appendChild(auto);
+
+  if(r.ok && r.body && Array.isArray(r.body.data)){
+    for(const m of r.body.data){
+      const o = document.createElement("option");
+      o.value = m.id;
+      const ctx = m.context_length ? `  ·  ${Math.round(m.context_length/1000)}K ctx` : "";
+      o.textContent = `${m.id}${ctx}`;
+      sel.appendChild(o);
+    }
+    $("modelCount").textContent = `· ${r.body.count} free found`;
+    setStatus($("connectStatus"), "Key is valid.", "ok");
+  }else{
+    $("modelCount").textContent = "· model list unavailable, auto-router still works";
+    setStatus($("connectStatus"), "Key valid, but model list failed.", "warn");
+  }
+}
+$("reloadModels").onclick = loadModels;
+
+async function send(){
+  const model = $("model").value;
+  const prompt = $("prompt").value.trim();
+  if(!prompt){ setStatus($("testStatus"), "Type a prompt first.", "err"); return; }
+
+  $("sendBtn").disabled = true;
+  signal("busy"); setStatus($("testStatus"), `Streaming ${model}…`, "busy");
+  $("respWrap").style.display = "block";
+  const respEl = $("resp");
+  respEl.innerHTML = '<span class="caret"></span>';
+
+  const payload = { model, messages:[{ role:"user", content: prompt }] };
+  let res;
+  try{
+    res = await fetch(api()+"/chat/stream", {
+      method:"POST",
+      headers:{ ...authHeaders(), "Content-Type":"application/json" },
+      body: JSON.stringify(payload),
+    });
+  }catch(_){
+    $("sendBtn").disabled = false; signal("err");
+    setStatus($("testStatus"), "Can't reach the backend at "+api()+".", "err");
+    respEl.textContent = ""; return;
+  }
+
+  if(!res.ok){
+    let body=null; try{ body=await res.json(); }catch(_){}
+    $("sendBtn").disabled = false; signal("err");
+    setStatus($("testStatus"), errText({status:res.status, body}), "err");
+    respEl.textContent = ""; return;
+  }
+
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf="", text="", usage=null, modelUsed=model, finish=null, ttft=null;
+  const t0 = performance.now();
+
+  while(true){
+    const { done, value } = await reader.read();
+    if(done) break;
+    buf += dec.decode(value, { stream:true });
+    let nl;
+    while((nl = buf.indexOf("\n")) >= 0){
+      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl+1);
+      if(!line || line.startsWith(":")) continue;      // keep-alive comments
+      if(!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if(data === "[DONE]") continue;
+      try{
+        const j = JSON.parse(data);
+        const ch = j.choices && j.choices[0];
+        const delta = ch && ch.delta && ch.delta.content;
+        if(delta){ if(ttft===null) ttft = Math.round(performance.now()-t0); text += delta; respEl.innerHTML = esc(text) + '<span class="caret"></span>'; }
+        if(ch && ch.finish_reason) finish = ch.finish_reason;
+        if(j.usage) usage = j.usage;
+        if(j.model) modelUsed = j.model;
+      }catch(_){ /* partial json across chunks — ignored, next loop reassembles */ }
+    }
+  }
+
+  const total = Math.round(performance.now()-t0);
+  respEl.textContent = text || "(empty response)";
+  $("sendBtn").disabled = false; signal("ok");
+  setStatus($("testStatus"), "Done.", "ok");
+
+  const chips = [
+    ["model", esc(modelUsed)],
+    ttft!=null ? ["first token", ttft+" ms"] : null,
+    ["total", total+" ms"],
+    usage && usage.prompt_tokens!=null ? ["in", usage.prompt_tokens+" tok"] : null,
+    usage && usage.completion_tokens!=null ? ["out", usage.completion_tokens+" tok"] : null,
+    finish ? ["finish", esc(finish)] : null,
+  ].filter(Boolean);
+  $("meta").innerHTML = chips.map(([k,v])=>`<span class="chip">${k} <b>${v}</b></span>`).join("");
+
+  $("curl").textContent =
+`curl https://openrouter.ai/api/v1/chat/completions \\
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '${JSON.stringify(payload)}'`;
+}
+
+$("copyCurl").onclick = async () => {
+  try{ await navigator.clipboard.writeText($("curl").textContent); $("copyCurl").textContent="Copied"; setTimeout(()=>$("copyCurl").textContent="Copy",1200); }
+  catch(_){ $("copyCurl").textContent="Copy failed"; }
+};
+
+$("connectBtn").onclick = connect;
+$("sendBtn").onclick = send;
+$("key").addEventListener("keydown", e => { if(e.key==="Enter") connect(); });
+$("prompt").addEventListener("keydown", e => { if((e.metaKey||e.ctrlKey) && e.key==="Enter") send(); });
+</script>
+</body>
+</html>
